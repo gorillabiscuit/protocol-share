@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocol Share - Market Loans Chart</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #221E37;
+            font-family: Arial, sans-serif;
+            color: #FFFFFF;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background-color: #2A2A3E;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #CB2B83;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #AAA;
+            margin-top: 5px;
+        }
+        #chart-container {
+            width: 100%;
+            height: 600px;
+            margin: 0 auto;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+        }
+        .toggle-container {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        .toggle-label {
+            font-size: 16px;
+            color: #AAA;
+        }
+        .toggle-button {
+            background-color: #333;
+            color: #FFFFFF;
+            border: 1px solid #555;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+        }
+        .toggle-button:hover {
+            background-color: #444;
+        }
+        .toggle-button.active {
+            background-color: #CB2B83;
+            border-color: #CB2B83;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .time-range-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .time-range-label {
+            font-size: 16px;
+            color: #AAA;
+        }
+        .time-range-select {
+            background-color: #333;
+            color: #FFFFFF;
+            border: 1px solid #555;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        .time-range-select:hover {
+            background-color: #444;
+        }
+        .wallet-type-container {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        .wallet-type-label {
+            font-size: 16px;
+            color: #AAA;
+        }
+        .wallet-toggle-button {
+            background-color: #333;
+            color: #FFFFFF;
+            border: 1px solid #555;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+        }
+        .wallet-toggle-button:hover {
+            background-color: #444;
+        }
+        .wallet-toggle-button.active {
+            background-color: #CB2B83;
+            border-color: #CB2B83;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>NFT Lending Protocol Analytics</h1>
+            <div class="controls">
+                <div class="toggle-container">
+                    <label class="toggle-label">View Mode:</label>
+                    <button id="view-toggle" class="toggle-button active">Market Share (%)</button>
+                    <button id="view-toggle-usd" class="toggle-button">Total USD</button>
+                </div>
+                <div class="time-range-container">
+                    <label class="time-range-label">Time Range:</label>
+                    <select id="time-range" class="time-range-select">
+                        <option value="7">Past 7 Days</option>
+                        <option value="14">Past 14 Days</option>
+                        <option value="30" selected>Past Month</option>
+                        <option value="90">Past 90 Days</option>
+                        <option value="all">All Time</option>
+                    </select>
+                </div>
+                <div class="wallet-type-container">
+                    <label class="wallet-type-label">Wallet Type:</label>
+                    <button id="wallet-lender" class="wallet-toggle-button active">Lender</button>
+                    <button id="wallet-borrower" class="wallet-toggle-button">Borrower</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="stats-container" style="display: none;">
+            <div class="stats-grid" id="stats-grid">
+                <!-- Stats will be populated here -->
+            </div>
+        </div>
+        
+        <div id="chart-container">
+            <div class="loading">Loading data...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { LoanDataProcessor } from './data-processor.js';
+
+        // Initialize the chart
+        const chartDom = document.getElementById('chart-container');
+        const myChart = echarts.init(chartDom);
+        const processor = new LoanDataProcessor();
+        let currentData = null;
+        let currentView = 'percentage'; // 'percentage' or 'usd'
+        let currentTimeRange = 30; // Default to past month
+        let currentWalletType = 'lender'; // 'lender' or 'borrower'
+
+        function updateChart() {
+            if (!currentData) return;
+            
+            const chartData = processor.getChartData(currentData, currentView, currentTimeRange, currentWalletType);
+            
+            console.log('Updating chart with:', {
+                timeRange: currentTimeRange,
+                viewMode: currentView,
+                walletType: currentWalletType,
+                dateRangeLength: chartData.xAxisData.length,
+                firstDate: chartData.xAxisData[0],
+                lastDate: chartData.xAxisData[chartData.xAxisData.length - 1]
+            });
+            
+            const option = {
+                title: {
+                    text: currentView === 'percentage' ? 'NFT Lending Protocol Market Share (%)' : 'NFT Lending Protocol Total USD',
+                    textStyle: { color: '#FFFFFF' }
+                },
+                backgroundColor: '#221E37',
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'cross',
+                        label: { backgroundColor: '#6a7985' }
+                    },
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#333',
+                    borderWidth: 1,
+                    textStyle: {
+                        color: '#333',
+                        fontSize: 12
+                    },
+                    formatter: function(params) {
+                        const date = params[0].axisValue;
+                        let tooltip = `<div style="color: #333; font-weight: bold;">${date}</div>`;
+                        
+                        // Get loan counts for this date
+                        const loanCounts = {};
+                        if (currentData && currentData.protocols) {
+                            currentData.protocols.forEach(protocol => {
+                                const dailyData = protocol.dailyData[date];
+                                if (dailyData) {
+                                    loanCounts[protocol.protocol] = dailyData.loans || 0;
+                                }
+                            });
+                        }
+                        
+                        params.forEach(param => {
+                            if (param.value > 0) {
+                                const loanCount = loanCounts[param.seriesName] || 0;
+                                if (currentView === 'percentage') {
+                                    tooltip += `<div style="color: #333; margin: 2px 0;">
+                                        ${param.marker} ${param.seriesName}: ${param.value.toFixed(1)}% (${loanCount} loans)
+                                    </div>`;
+                                } else {
+                                    tooltip += `<div style="color: #333; margin: 2px 0;">
+                                        ${param.marker} ${param.seriesName}: $${param.value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (${loanCount} loans)
+                                    </div>`;
+                                }
+                            }
+                        });
+                        
+                        return tooltip;
+                    }
+                },
+                legend: {
+                    data: chartData.legend,
+                    textStyle: { color: '#FFFFFF' }
+                },
+                toolbox: {
+                    feature: { saveAsImage: {} }
+                },
+                xAxis: [
+                    {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: chartData.xAxisData,
+                        axisLine: { lineStyle: { color: '#FFFFFF' } },
+                        axisLabel: { 
+                            color: '#FFFFFF',
+                            rotate: 45,
+                            fontSize: 10
+                        }
+                    }
+                ],
+                yAxis: [
+                    {
+                        type: 'value',
+                        max: currentView === 'percentage' ? 100 : undefined,
+                        axisLabel: { 
+                            formatter: currentView === 'percentage' ? '{value}%' : '${value}', 
+                            color: '#FFFFFF' 
+                        },
+                        axisLine: { lineStyle: { color: '#FFFFFF' } },
+                        splitLine: { lineStyle: { color: '#444' } }
+                    }
+                ],
+                series: chartData.series.map(series => ({
+                    ...series,
+                    areaStyle: {
+                        opacity: 0.8
+                    },
+                    lineStyle: {
+                        width: 0
+                    },
+                    emphasis: { 
+                        focus: 'series',
+                        areaStyle: {
+                            opacity: 1
+                        }
+                    }
+                }))
+            };
+
+            myChart.setOption(option, true); // Force complete redraw
+        }
+
+        function updateStats() {
+            if (!currentData) return;
+            
+            const statsContainer = document.getElementById('stats-container');
+            const chartData = processor.getChartData(currentData, currentView, currentTimeRange, currentWalletType);
+            
+            let totalUSD = 0;
+            let totalLoans = 0;
+            
+            currentData.protocols.forEach(protocol => {
+                totalUSD += protocol.totalRepaymentUSD;
+                totalLoans += protocol.totalLoans;
+            });
+            
+            const statsHTML = `
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">Total Loans</div>
+                        <div class="stat-value">${totalLoans.toLocaleString()}</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Total Volume</div>
+                        <div class="stat-value">$${(totalUSD / 1000000).toFixed(1)}M</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Active Protocols</div>
+                        <div class="stat-value">${currentData.protocols.filter(p => p.totalLoans > 0).length}</div>
+                    </div>
+                </div>
+            `;
+            
+            statsContainer.innerHTML = statsHTML;
+        }
+
+        // Load data and initialize chart
+        processor.loadData(currentTimeRange).then(data => {
+            currentData = data;
+            updateChart();
+            updateStats();
+        });
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            myChart.resize();
+        });
+
+        // Toggle view handler
+        document.getElementById('view-toggle').addEventListener('click', function() {
+            document.getElementById('view-toggle').classList.add('active');
+            document.getElementById('view-toggle-usd').classList.remove('active');
+            currentView = 'percentage';
+            updateChart();
+            updateStats();
+        });
+
+        document.getElementById('view-toggle-usd').addEventListener('click', function() {
+            document.getElementById('view-toggle').classList.remove('active');
+            document.getElementById('view-toggle-usd').classList.add('active');
+            currentView = 'usd';
+            updateChart();
+            updateStats();
+        });
+
+        // Time range handler
+        document.getElementById('time-range').addEventListener('change', function() {
+            currentTimeRange = this.value;
+            // Clear the chart first
+            myChart.clear();
+            // Reprocess data with new time range
+            processor.loadData(currentTimeRange).then(data => {
+                currentData = data;
+                updateChart();
+                updateStats();
+            });
+        });
+
+        // Wallet type handler
+        document.getElementById('wallet-lender').addEventListener('click', function() {
+            document.getElementById('wallet-lender').classList.add('active');
+            document.getElementById('wallet-borrower').classList.remove('active');
+            currentWalletType = 'lender';
+            updateChart();
+            updateStats();
+        });
+
+        document.getElementById('wallet-borrower').addEventListener('click', function() {
+            document.getElementById('wallet-lender').classList.remove('active');
+            document.getElementById('wallet-borrower').classList.add('active');
+            currentWalletType = 'borrower';
+            updateChart();
+            updateStats();
+        });
+    </script>
+</body>
+</html> 

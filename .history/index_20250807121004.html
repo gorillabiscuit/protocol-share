@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocol Share - Market Loans Chart</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #221E37;
+            font-family: Arial, sans-serif;
+            color: #FFFFFF;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background-color: #2A2A3E;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #CB2B83;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #AAA;
+            margin-top: 5px;
+        }
+        #chart-container {
+            width: 100%;
+            height: 600px;
+            margin: 0 auto;
+        }
+        .loading {
+            text-align: center;
+            padding: 50px;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Protocol Share - Market Loans</h1>
+            <p>Distribution of NFT lending activity across major protocols</p>
+        </div>
+        
+        <div id="stats-container" style="display: none;">
+            <div class="stats-grid" id="stats-grid">
+                <!-- Stats will be populated here -->
+            </div>
+        </div>
+        
+        <div id="chart-container">
+            <div class="loading">Loading data...</div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { LoanDataProcessor } from './data-processor.js';
+
+        // Initialize the chart
+        const chartDom = document.getElementById('chart-container');
+        const myChart = echarts.init(chartDom);
+        const processor = new LoanDataProcessor();
+        let currentData = null;
+
+        function updateChart() {
+            if (!currentData) return;
+            
+            const chartData = processor.getChartData(currentData);
+            
+            const option = {
+                title: {
+                    text: 'NFT Lending Protocol Distribution',
+                    textStyle: { color: '#FFFFFF' }
+                },
+                backgroundColor: '#221E37',
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'cross',
+                        label: { backgroundColor: '#6a7985' }
+                    },
+                    formatter: function(params) {
+                        const data = currentData.protocols;
+                        const protocol = data[params[0].dataIndex];
+                        return `
+                            <div style="color: #FFFFFF;">
+                                <strong>${protocol.protocol}</strong><br/>
+                                Total Loans: ${protocol.totalLoans.toLocaleString()}<br/>
+                                Total Principal: ${protocol.totalPrincipal.toFixed(2)} ETH<br/>
+                                Total Interest: ${protocol.totalInterest.toFixed(2)} ETH<br/>
+                                Avg APR: ${protocol.avgAPR.toFixed(2)}%<br/>
+                                Unique Lenders: ${protocol.uniqueLenders}<br/>
+                                Unique Borrowers: ${protocol.uniqueBorrowers}<br/>
+                                Contracts: ${protocol.uniqueContracts}
+                            </div>
+                        `;
+                    }
+                },
+                legend: {
+                    data: chartData.legend,
+                    textStyle: { color: '#FFFFFF' }
+                },
+                toolbox: {
+                    feature: { saveAsImage: {} }
+                },
+                xAxis: [
+                    {
+                        type: 'category',
+                        boundaryGap: false,
+                        data: ['Distribution'],
+                        axisLine: { lineStyle: { color: '#FFFFFF' } },
+                        axisLabel: { color: '#FFFFFF' }
+                    }
+                ],
+                yAxis: [
+                    {
+                        type: 'value',
+                        min: 0,
+                        max: 100,
+                        axisLabel: { formatter: '{value}%', color: '#FFFFFF' },
+                        axisLine: { lineStyle: { color: '#FFFFFF' } },
+                        splitLine: { lineStyle: { color: '#444' } }
+                    }
+                ],
+                series: chartData.series
+            };
+
+            myChart.setOption(option);
+        }
+
+        function updateStats() {
+            if (!currentData) return;
+            
+            const statsContainer = document.getElementById('stats-container');
+            const statsGrid = document.getElementById('stats-grid');
+            
+            // Calculate total stats
+            const totalLoans = currentData.protocols.reduce((sum, p) => sum + p.totalLoans, 0);
+            const totalPrincipal = currentData.protocols.reduce((sum, p) => sum + p.totalPrincipal, 0);
+            const totalInterest = currentData.protocols.reduce((sum, p) => sum + p.totalInterest, 0);
+            const avgAPR = currentData.protocols.reduce((sum, p) => sum + p.avgAPR * p.totalLoans, 0) / totalLoans;
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${totalLoans.toLocaleString()}</div>
+                    <div class="stat-label">Total Loans</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${totalPrincipal.toFixed(2)} ETH</div>
+                    <div class="stat-label">Total Principal</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${totalInterest.toFixed(2)} ETH</div>
+                    <div class="stat-label">Total Interest</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">${avgAPR.toFixed(2)}%</div>
+                    <div class="stat-label">Average APR</div>
+                </div>
+            `;
+            
+            statsContainer.style.display = 'block';
+        }
+
+        // Load and initialize data
+        async function initializeChart() {
+            try {
+                currentData = await processor.loadData();
+                if (currentData) {
+                    updateChart();
+                    updateStats();
+                } else {
+                    chartDom.innerHTML = '<div class="loading">Error loading data</div>';
+                }
+            } catch (error) {
+                console.error('Error initializing chart:', error);
+                chartDom.innerHTML = '<div class="loading">Error loading data</div>';
+            }
+        }
+
+        // Initialize
+        initializeChart();
+
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+    </script>
+</body>
+</html> 

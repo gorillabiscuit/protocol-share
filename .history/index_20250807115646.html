@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocol Share - Market Loans Chart</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #221E37;
+            font-family: Arial, sans-serif;
+        }
+        #chart-container {
+            width: 100%;
+            height: 600px;
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body>
+    <div id="chart-container"></div>
+
+    <script>
+        // Initialize the chart
+        const chartDom = document.getElementById('chart-container');
+        const myChart = echarts.init(chartDom);
+
+        // Chart configuration
+        const option = {
+            title: {
+                text: 'Stacked Area Chart',
+                textStyle: { color: '#FFFFFF' }
+            },
+            backgroundColor: '#221E37',
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'cross',
+                    label: { backgroundColor: '#6a7985' }
+                }
+            },
+            legend: {
+                data: ['Gondi', 'NFTfi', 'X2Y2', 'Blend', 'Metastreet'],
+                textStyle: { color: '#FFFFFF' }
+            },
+            toolbox: {
+                feature: { saveAsImage: {} }
+            },
+            xAxis: [
+                {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    axisLine: { lineStyle: { color: '#FFFFFF' } },
+                    axisLabel: { color: '#FFFFFF' }
+                }
+            ],
+            yAxis: [
+                {
+                    type: 'value',
+                    min: 0,
+                    max: 100,
+                    axisLabel: { formatter: '{value}%', color: '#FFFFFF' },
+                    axisLine: { lineStyle: { color: '#FFFFFF' } },
+                    splitLine: { lineStyle: { color: '#444' } }
+                }
+            ],
+            series: [
+                {
+                    name: 'Gondi',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    emphasis: { focus: 'series' },
+                    itemStyle: { color: '#CB2B83' },
+                    data: [7.36, 7.29, 5.96, 7.49, 4.0, 9.02, 8.17]
+                },
+                {
+                    name: 'NFTfi',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    emphasis: { focus: 'series' },
+                    itemStyle: { color: '#FF5630' },
+                    data: [13.5, 10.06, 11.27, 13.07, 12.89, 12.94, 12.06]
+                },
+                {
+                    name: 'X2Y2',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    emphasis: { focus: 'series' },
+                    itemStyle: { color: '#FFAB00' },
+                    data: [9.2, 12.82, 11.86, 8.6, 8.44, 12.94, 15.95]
+                },
+                {
+                    name: 'Blend',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    emphasis: { focus: 'series' },
+                    itemStyle: { color: '#8E33FF' },
+                    data: [19.63, 18.34, 17.76, 18.66, 17.33, 12.94, 12.45]
+                },
+                {
+                    name: 'Metastreet',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {},
+                    emphasis: { focus: 'series' },
+                    itemStyle: { color: '#00B8D9' },
+                    data: [50.31, 51.49, 53.16, 52.18, 57.33, 52.16, 51.36]
+                }
+            ]
+        };
+
+        // Set the chart option
+        myChart.setOption(option);
+
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            myChart.resize();
+        });
+    </script>
+</body>
+</html> 

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stack Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <div id="chart-container" style="width: 100%; height: 600px;"></div>
+
+    <script>
+        const chartDom = document.getElementById('chart-container');
+        const myChart = echarts.init(chartDom);
+
+        const option = {
+            title: {
+                text: 'Stacked Area Test',
+                textStyle: { color: '#FFFFFF' }
+            },
+            backgroundColor: '#221E37',
+            tooltip: {
+                trigger: 'axis',
+                axisPointer: {
+                    type: 'cross',
+                    label: { backgroundColor: '#6a7985' }
+                },
+                backgroundColor: '#FFFFFF',
+                borderColor: '#333',
+                borderWidth: 1,
+                textStyle: {
+                    color: '#333',
+                    fontSize: 12
+                }
+            },
+            legend: {
+                data: ['Gondi', 'NFTfi', 'Blend'],
+                textStyle: { color: '#FFFFFF' }
+            },
+            toolbox: {
+                feature: { saveAsImage: {} }
+            },
+            xAxis: [
+                {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: ['2024-01-01', '2024-01-02', '2024-01-03', '2024-01-04', '2024-01-05'],
+                    axisLine: { lineStyle: { color: '#FFFFFF' } },
+                    axisLabel: { 
+                        color: '#FFFFFF',
+                        fontSize: 10
+                    }
+                }
+            ],
+            yAxis: [
+                {
+                    type: 'value',
+                    axisLabel: { 
+                        formatter: '${value}', 
+                        color: '#FFFFFF' 
+                    },
+                    axisLine: { lineStyle: { color: '#FFFFFF' } },
+                    splitLine: { lineStyle: { color: '#444' } }
+                }
+            ],
+            series: [
+                {
+                    name: 'Gondi',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {
+                        opacity: 0.8
+                    },
+                    lineStyle: {
+                        width: 0
+                    },
+                    emphasis: { 
+                        focus: 'series',
+                        areaStyle: {
+                            opacity: 1
+                        }
+                    },
+                    itemStyle: { color: '#CB2B83' },
+                    data: [1000, 1200, 800, 1500, 1100]
+                },
+                {
+                    name: 'NFTfi',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {
+                        opacity: 0.8
+                    },
+                    lineStyle: {
+                        width: 0
+                    },
+                    emphasis: { 
+                        focus: 'series',
+                        areaStyle: {
+                            opacity: 1
+                        }
+                    },
+                    itemStyle: { color: '#FF5630' },
+                    data: [500, 600, 400, 700, 550]
+                },
+                {
+                    name: 'Blend',
+                    type: 'line',
+                    stack: 'Total',
+                    areaStyle: {
+                        opacity: 0.8
+                    },
+                    lineStyle: {
+                        width: 0
+                    },
+                    emphasis: { 
+                        focus: 'series',
+                        areaStyle: {
+                            opacity: 1
+                        }
+                    },
+                    itemStyle: { color: '#8E33FF' },
+                    data: [300, 400, 200, 500, 350]
+                }
+            ]
+        };
+
+        myChart.setOption(option);
+    </script>
+</body>
+</html>

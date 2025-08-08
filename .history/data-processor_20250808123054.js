@@ -1,0 +1,213 @@
+// Data processing for Protocol Share chart
+import { getProtocolFromContract, getProtocolColor } from './protocol-mapping.js';
+import { convertToUSD, getCurrencyFromContract } from './currency-mapping.js';
+
+export class LoanDataProcessor {
+    constructor() {
+        this.protocols = ['Gondi', 'NFTfi', 'Blend']; // Removed X2Y2 and Metastreet since they have no data
+        this.ethPriceUSD = 2000; // Default ETH price, could be fetched dynamically
+    }
+
+    async loadData() {
+        try {
+            const response = await fetch('./prod.market-loans.json');
+            const data = await response.json();
+            return this.processData(data);
+        } catch (error) {
+            console.error('Error loading data:', error);
+            return null;
+        }
+    }
+
+    processData(loans) {
+        const timeSeriesData = this.createTimeSeriesData(loans);
+        
+        return {
+            protocols: timeSeriesData.protocols,
+            timeSeries: timeSeriesData.timeSeries,
+            dateRange: timeSeriesData.dateRange
+        };
+    }
+
+    // Helper function to parse repayment value and convert to USD
+    parseRepaymentValueUSD(repaymentStr, currencyContract) {
+        if (!repaymentStr) return 0;
+        
+        let amount = 0;
+        
+        // Check if it's a hex string (starts with letters)
+        if (/^[0-9a-fA-F]+$/.test(repaymentStr) && repaymentStr.length > 10) {
+            // Convert hex to decimal
+            try {
+                amount = parseInt(repaymentStr, 16);
+            } catch (e) {
+                console.warn('Failed to parse hex repayment:', repaymentStr);
+                return 0;
+            }
+        } else {
+            // It's a decimal string
+            try {
+                amount = parseFloat(repaymentStr);
+            } catch (e) {
+                console.warn('Failed to parse decimal repayment:', repaymentStr);
+                return 0;
+            }
+        }
+        
+        // Convert to USD
+        return convertToUSD(amount, currencyContract, this.ethPriceUSD);
+    }
+
+    // Parse date from MongoDB date format
+    parseDate(dateObj) {
+        if (!dateObj || !dateObj.$date) return null;
+        return new Date(dateObj.$date);
+    }
+
+    // Format date for display
+    formatDate(date) {
+        return date.toISOString().split('T')[0]; // YYYY-MM-DD format
+    }
+
+    createTimeSeriesData(loans) {
+        const protocolStats = {};
+        const allDates = new Set();
+
+        // Initialize stats for each protocol
+        this.protocols.forEach(protocol => {
+            protocolStats[protocol] = {
+                totalLoans: 0,
+                totalRepaymentUSD: 0,
+                totalPrincipalUSD: 0,
+                totalInterestUSD: 0,
+                avgAPR: 0,
+                aprSum: 0,
+                uniqueLenders: new Set(),
+                uniqueBorrowers: new Set(),
+                contracts: new Set(),
+                currencies: new Set(),
+                dailyData: {} // Will store daily aggregated data
+            };
+        });
+
+        // Calculate date range for last month
+        const now = new Date();
+        const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+        console.log('Filtering data from:', oneMonthAgo.toISOString().split('T')[0], 'to present');
+
+        // Process each loan
+        loans.forEach(loan => {
+            const protocol = getProtocolFromContract(loan.contract);
+            if (this.protocols.includes(protocol)) {
+                const repaidDate = this.parseDate(loan.repaidAt);
+                if (repaidDate && repaidDate >= oneMonthAgo) { // Only include last month's data
+                    const dateKey = this.formatDate(repaidDate);
+                    allDates.add(dateKey);
+
+                    const stats = protocolStats[protocol];
+                    stats.totalLoans++;
+
+                    // Convert all amounts to USD
+                    const repaymentUSD = this.parseRepaymentValueUSD(loan.repayment, loan.currency);
+                    const principalUSD = convertToUSD(parseFloat(loan.principal), loan.currency, this.ethPriceUSD);
+                    const interestUSD = convertToUSD(parseFloat(loan.interest), loan.currency, this.ethPriceUSD);
+
+                    stats.totalRepaymentUSD += repaymentUSD;
+                    stats.totalPrincipalUSD += principalUSD;
+                    stats.totalInterestUSD += interestUSD;
+                    stats.aprSum += loan.apr;
+                    stats.uniqueLenders.add(loan.lender);
+                    stats.uniqueBorrowers.add(loan.borrower);
+                    stats.contracts.add(loan.contract);
+                    stats.currencies.add(loan.currency);
+
+                    // Aggregate daily data
+                    if (!stats.dailyData[dateKey]) {
+                        stats.dailyData[dateKey] = {
+                            loans: 0,
+                            repaymentUSD: 0,
+                            principalUSD: 0,
+                            interestUSD: 0
+                        };
+                    }
+                    stats.dailyData[dateKey].loans++;
+                    stats.dailyData[dateKey].repaymentUSD += repaymentUSD;
+                    stats.dailyData[dateKey].principalUSD += principalUSD;
+                    stats.dailyData[dateKey].interestUSD += interestUSD;
+                }
+            }
+        });
+
+        // Sort dates
+        const sortedDates = Array.from(allDates).sort();
+
+        // Calculate averages and format data
+        const processedData = this.protocols.map(protocol => {
+            const stats = protocolStats[protocol];
+            const avgAPR = stats.totalLoans > 0 ? stats.aprSum / stats.totalLoans : 0;
+
+            return {
+                protocol: protocol,
+                totalLoans: stats.totalLoans,
+                totalRepaymentUSD: stats.totalRepaymentUSD,
+                totalPrincipalUSD: stats.totalPrincipalUSD,
+                totalInterestUSD: stats.totalInterestUSD,
+                avgAPR: avgAPR,
+                uniqueLenders: stats.uniqueLenders.size,
+                uniqueBorrowers: stats.uniqueBorrowers.size,
+                uniqueContracts: stats.contracts.size,
+                currencies: Array.from(stats.currencies),
+                dailyData: stats.dailyData
+            };
+        });
+
+        // Create time series data for chart
+        const timeSeries = this.protocols.map(protocol => {
+            const protocolData = processedData.find(p => p.protocol === protocol);
+            const data = sortedDates.map(date => {
+                const dailyData = protocolData.dailyData[date] || { repaymentUSD: 0 };
+                return dailyData.repaymentUSD;
+            });
+
+            return {
+                name: protocol,
+                type: 'line',
+                stack: 'Total',
+                areaStyle: {
+                    opacity: 0.8
+                },
+                lineStyle: {
+                    width: 0
+                },
+                emphasis: { 
+                    focus: 'series',
+                    areaStyle: {
+                        opacity: 1
+                    }
+                },
+                itemStyle: { 
+                    color: getProtocolColor(protocol)
+                },
+                data: data
+            };
+        });
+
+        return {
+            protocols: processedData,
+            timeSeries: timeSeries,
+            dateRange: sortedDates
+        };
+    }
+
+    getChartData(data) {
+        return {
+            legend: this.protocols,
+            series: data.timeSeries,
+            xAxisData: data.dateRange
+        };
+    }
+
+    getProtocolStats(data, protocolName) {
+        return data.protocols.find(p => p.protocol === protocolName) || null;
+    }
+} 
