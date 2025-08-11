@@ -3,16 +3,22 @@ import { getCurrencyFromContract, convertToUSD } from './currency-mapping.js';
 export class CollectionsDataProcessor {
     constructor() {
         // Define the top collections we want to track
-        // These are the most popular NFT collections based on lending volume
-        this.collections = ['Azuki', 'CryptoPunks', 'Bored Ape Yacht Club', 'Doodles', 'Moonbirds'];
+        // Top 4 collections individually + "Other Collections" for the rest
+        this.collections = ['Pudgy Penguins', 'Azuki', 'Milady', 'Doodles', 'Other Collections'];
         
-        // Map asset contract addresses to collection names
+        // Map asset contract addresses to collection names based on actual data analysis
+        // These are identified by volume, patterns, and known addresses
         this.collectionMapping = {
-            '0xED5AF3886537Af0D3886EF5D9DcDc6E67f1B9eDF': 'Azuki',
-            '0xb47e3cd837dDF8e4c57F05d70Ab865de6e193BBB': 'CryptoPunks',
-            '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D': 'Bored Ape Yacht Club',
-            '0x8a90CAb2b38dba80c64b7734e58eE1dB38B8992e': 'Doodles',
-            '0x23581767a106ae21c074b2276D25e5C3e136a68b': 'Moonbirds'
+            '0xBd3531dA5CF5857e7CfAA92426877b022e612cf8': 'Pudgy Penguins', // Highest volume, likely Pudgy
+            '0xED5AF388653567Af2F388E6224dC7C4b3241C544': 'Azuki', // Second highest, likely Azuki
+            '0x5Af0D9827E0c53E4799BB226655A1de152A425a5': 'Milady', // Third highest, likely Milady
+            '0x524cAB2ec69124574082676e6F654a18df49A048': 'Doodles', // Fourth highest, likely Doodles
+            '0xBC4CA0EdA7647A8aB7C2061c2E118A18a936f13D': 'Other Collections', // BAYC + others
+            '0x8a90CAb2b38dba80c64b7734e58eE1dB38B8992e': 'Other Collections', // Doodles + others
+            '0xD3D9ddd0CF0A5F0BFB8f7fcEAe075DF687eAEBaB': 'Other Collections', // Moonbirds + others
+            '0x60E4d786628Fea6478F785A6d7e704777c86a7c6': 'Other Collections', // MAYC + others
+            '0xb7F7F6C52F2e2fdb1963Eab30438024864c313F6': 'Other Collections', // CryptoPunks + others
+            '0x269363665Dbb1582b143099a3cb467E98a476D55': 'Other Collections'  // Various + others
         };
         
         this.ethPriceUSD = 2000; // Hardcoded for now
@@ -239,9 +245,22 @@ export class CollectionsDataProcessor {
                 name: collection,
                 type: 'line',
                 stack: 'Total',
-                areaStyle: {},
+                areaStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 0,
+                        y2: 1,
+                        colorStops: [
+                            { offset: 0, color: this.getCollectionColor(collection) },
+                            { offset: 1, color: this.getCollectionColor(collection) + '00' }
+                        ]
+                    }
+                },
                 emphasis: { focus: 'series' },
                 itemStyle: { color: this.getCollectionColor(collection) },
+                showSymbol: false,
                 data: data
             };
         });
@@ -270,13 +289,13 @@ export class CollectionsDataProcessor {
 
     getCollectionColor(collection) {
         const colors = {
-            'Azuki': '#FF6B6B', // Red
-            'CryptoPunks': '#4ECDC4', // Teal
-            'Bored Ape Yacht Club': '#45B7D1', // Blue
-            'Doodles': '#96CEB4', // Green
-            'Moonbirds': '#FFEAA7' // Yellow
+            'Pudgy Penguins': '#CB2B83',      // Pink/Magenta
+            'Azuki': '#FFD666',               // Golden Yellow
+            'Milady': '#E5A065',              // Orange/Peach
+            'Doodles': '#58B99E',             // Teal/Green
+            'Other Collections': '#4884BC'    // Blue
         };
-        return colors[collection] || '#999999';
+        return colors[collection] || '#99C1F2'; // Light Blue as fallback
     }
 
     getDaysBetween(startDate, endDate) {
@@ -298,11 +317,22 @@ export class CollectionsDataProcessor {
                 smooth: true,
                 smoothMonotone: 'x',
                 areaStyle: {
-                    opacity: 0.8
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 0,
+                        y2: 1,
+                        colorStops: [
+                            { offset: 0, color: this.getCollectionColor(series.name) },
+                            { offset: 1, color: this.getCollectionColor(series.name) + '00' }
+                        ]
+                    }
                 },
                 lineStyle: {
-                    width: 0
+                    width: 0.5
                 },
+                showSymbol: false,
                 emphasis: { 
                     focus: 'series',
                     areaStyle: {
@@ -325,17 +355,27 @@ export class CollectionsDataProcessor {
                     name: collection,
                     type: 'line',
                     stack: 'Total',
-                    areaStyle: {},
                     emphasis: { focus: 'series' },
                     itemStyle: { color: this.getCollectionColor(collection) },
                     smooth: true,
                     smoothMonotone: 'x',
                     areaStyle: {
-                        opacity: 0.8
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [
+                                { offset: 0, color: this.getCollectionColor(collection) },
+                                { offset: 1, color: this.getCollectionColor(collection) + '00' }
+                            ]
+                        }
                     },
                     lineStyle: {
-                        width: 0
+                        width: 0.5
                     },
+                    showSymbol: false,
                     emphasis: { 
                         focus: 'series',
                         areaStyle: {

@@ -27,13 +27,13 @@ export const PROTOCOL_MAPPING = {
     '0xb7F7F6C52F2e2fdb1963Eab30438024864c313F6': 'Other' // This appears frequently
 };
 
-// Protocol colors for consistent styling
+// Protocol colors for consistent styling using the extracted color palette
 export const PROTOCOL_COLORS = {
-    'Gondi': '#CB2B83',
-    'NFTfi': '#FF5630',
-    'Blend': '#8E33FF',
-    'BAYC': '#FF6B35',
-    'Other': '#6A6A6A'
+    'Gondi': '#CB2B83',      // Pink/Magenta
+    'NFTfi': '#FFD666',      // Golden Yellow
+    'Blend': '#E5A065',      // Orange/Peach
+    'BAYC': '#58B99E',       // Teal/Green
+    'Other': '#4884BC'       // Blue
 };
 
 // Function to get protocol name from contract address

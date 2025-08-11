@@ -241,11 +241,22 @@ export class LoanDataProcessor {
                 smooth: true, // Add smooth bezier curves
                 smoothMonotone: 'x', // Ensure smooth curves even with sparse data
                 areaStyle: {
-                    opacity: 0.8
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 0,
+                        y2: 1,
+                        colorStops: [
+                            { offset: 0, color: getProtocolColor(protocol) },
+                            { offset: 1, color: getProtocolColor(protocol) + '00' }
+                        ]
+                    }
                 },
                 lineStyle: {
-                    width: 0
+                    width: 0.5
                 },
+                showSymbol: false,
                 emphasis: { 
                     focus: 'series',
                     areaStyle: {
@@ -322,10 +333,20 @@ export class LoanDataProcessor {
                     type: 'line',
                     stack: 'Total',
                     areaStyle: {
-                        opacity: 0.8
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [
+                                { offset: 0, color: getProtocolColor(protocol) },
+                                { offset: 1, color: getProtocolColor(protocol) + '00' }
+                            ]
+                        }
                     },
                     lineStyle: {
-                        width: 0
+                        width: 0.5
                     },
                     emphasis: { 
                         focus: 'series',
