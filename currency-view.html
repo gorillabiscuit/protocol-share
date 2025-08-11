@@ -48,11 +48,7 @@
             height: 600px;
             margin: 0 auto;
         }
-        .loading {
-            text-align: center;
-            padding: 50px;
-            font-size: 18px;
-        }
+
         .toggle-container {
             margin-top: 10px;
             display: flex;
@@ -140,9 +136,7 @@
 
         <div id="stats-container"></div>
 
-        <div id="chart-container">
-            <div class="loading">Loading chart data...</div>
-        </div>
+        <div id="chart-container"></div>
 
         <div class="controls">
             <div class="toggle-container">
@@ -188,15 +182,13 @@
             
             const chartData = processor.getChartData(currentData, currentView, currentTimeRange, currentDataset);
             
-            console.log('Updating chart with:', {
-                timeRange: currentTimeRange,
-                viewMode: currentView,
-                dataset: currentDataset,
-                dateRangeLength: chartData.xAxisData.length,
-                firstDate: chartData.xAxisData[0],
-                lastDate: chartData.xAxisData[chartData.xAxisData.length - 1]
-            });
+
             
+            if (!chartData || !chartData.xAxisData || !chartData.series) {
+                console.error('Invalid chart data:', chartData);
+                return;
+            }
+
             const option = {
                 title: {
                     text: currentView === 'percentage' ? 'NFT Lending Currency Market Share (%)' : 'NFT Lending Currency Total USD',

@@ -235,7 +235,10 @@ export class CurrencyDataProcessor {
         });
 
         return {
-            currencies: Object.values(currencyStats),
+            currencies: Object.entries(currencyStats).map(([currencyName, stats]) => ({
+                name: currencyName,
+                ...stats
+            })),
             timeSeries: timeSeries,
             dateRange: {
                 start: sortedDates[0],
@@ -291,7 +294,7 @@ export class CurrencyDataProcessor {
                 const currencyData = data.currencies.find(c => c.name === currency);
                 if (!currencyData) return null;
 
-                const data = xAxisData.map(date => {
+                const seriesData = xAxisData.map(date => {
                     const dailyData = currencyData.dailyData[date];
                     return dailyData ? dailyData.activePrincipalUSD : 0;
                 });
@@ -317,7 +320,7 @@ export class CurrencyDataProcessor {
                             opacity: 1
                         }
                     },
-                    data: data
+                    data: seriesData
                 };
             }).filter(Boolean);
         }
