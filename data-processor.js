@@ -238,6 +238,8 @@ export class LoanDataProcessor {
                 name: protocol,
                 type: 'line',
                 stack: 'Total',
+                smooth: true, // Add smooth bezier curves
+                smoothMonotone: 'x', // Ensure smooth curves even with sparse data
                 areaStyle: {
                     opacity: 0.8
                 },

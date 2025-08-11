@@ -154,6 +154,7 @@
                         <option value="14">Past 14 Days</option>
                         <option value="30" selected>Past Month</option>
                         <option value="90">Past 90 Days</option>
+                        <option value="180">Past 180 Days</option>
                         <option value="all">All Time</option>
                     </select>
                 </div>
@@ -181,7 +182,7 @@
 
         // Initialize the chart
         const chartDom = document.getElementById('chart-container');
-        const myChart = echarts.init(chartDom);
+        const myChart = echarts.init(chartDom, null, { renderer: 'svg' });
         const processor = new LoanDataProcessor();
         let currentData = null;
         let currentView = 'percentage'; // 'percentage' or 'usd'
@@ -259,7 +260,12 @@
                     textStyle: { color: '#FFFFFF' }
                 },
                 toolbox: {
-                    feature: { saveAsImage: {} }
+                    feature: { 
+                        saveAsImage: {
+                            type: 'svg',
+                            title: 'Save as SVG'
+                        }
+                    }
                 },
                 xAxis: [
                     {
@@ -288,6 +294,8 @@
                 ],
                 series: chartData.series.map(series => ({
                     ...series,
+                    smooth: true, // Add smooth bezier curves for both views
+                    smoothMonotone: 'x', // Ensure smooth curves even with sparse data
                     areaStyle: {
                         opacity: 0.8
                     },
