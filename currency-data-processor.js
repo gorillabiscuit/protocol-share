@@ -219,9 +219,22 @@ export class CurrencyDataProcessor {
                 name: currency,
                 type: 'line',
                 stack: 'Total',
-                areaStyle: {},
+                areaStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 0,
+                        y2: 1,
+                        colorStops: [
+                            { offset: 0, color: this.getCurrencyColor(currency) },
+                            { offset: 1, color: this.getCurrencyColor(currency) + '00' }
+                        ]
+                    }
+                },
                 emphasis: { focus: 'series' },
                 itemStyle: { color: this.getCurrencyColor(currency) },
+                showSymbol: false,
                 data: data
             };
         });
@@ -250,11 +263,11 @@ export class CurrencyDataProcessor {
 
     getCurrencyColor(currency) {
         const colors = {
-            'WETH': '#F7931A', // Bitcoin orange
-            'USDC': '#2775CA', // USDC blue
-            'DAI': '#F5AC37'   // DAI gold
+            'WETH': '#CB2B83',      // Pink/Magenta
+            'USDC': '#4884BC',      // Blue
+            'DAI': '#FFD666'        // Golden Yellow
         };
-        return colors[currency] || '#999999';
+        return colors[currency] || '#99C1F2'; // Light Blue as fallback
     }
 
     getDaysBetween(startDate, endDate) {
@@ -276,11 +289,22 @@ export class CurrencyDataProcessor {
                 smooth: true,
                 smoothMonotone: 'x',
                 areaStyle: {
-                    opacity: 0.8
+                    color: {
+                        type: 'linear',
+                        x: 0,
+                        y: 0,
+                        x2: 0,
+                        y2: 1,
+                        colorStops: [
+                            { offset: 0, color: this.getCurrencyColor(series.name) },
+                            { offset: 1, color: this.getCurrencyColor(series.name) + '00' }
+                        ]
+                    }
                 },
                 lineStyle: {
-                    width: 0
+                    width: 0.5
                 },
+                showSymbol: false,
                 emphasis: { 
                     focus: 'series',
                     areaStyle: {
@@ -303,17 +327,27 @@ export class CurrencyDataProcessor {
                     name: currency,
                     type: 'line',
                     stack: 'Total',
-                    areaStyle: {},
                     emphasis: { focus: 'series' },
                     itemStyle: { color: this.getCurrencyColor(currency) },
                     smooth: true,
                     smoothMonotone: 'x',
                     areaStyle: {
-                        opacity: 0.8
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [
+                                { offset: 0, color: this.getCurrencyColor(currency) },
+                                { offset: 1, color: this.getCurrencyColor(currency) + '00' }
+                            ]
+                        }
                     },
                     lineStyle: {
-                        width: 0
+                        width: 0.5
                     },
+                    showSymbol: false,
                     emphasis: { 
                         focus: 'series',
                         areaStyle: {
