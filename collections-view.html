@@ -44,8 +44,8 @@
             margin-top: 5px;
         }
         #chart-container {
-            width: 414px;
-            height: 294px;
+            width: 828px;
+            height: 588px;
             margin: 0 auto;
         }
         .toggle-container {
@@ -129,11 +129,10 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>NFT Lending - Top Collections Analysis</h1>
             <p>Track lending volume by top NFT collections: Pudgy Penguins, Azuki, Milady, Doodles + all others combined</p>
         </div>
 
-        <div id="stats-container"></div>
+
 
         <div id="chart-container"></div>
 
@@ -188,8 +187,7 @@
 
             const option = {
                 title: {
-                    text: currentView === 'percentage' ? 'NFT Collections Market Share (%)' : 'NFT Collections Total USD',
-                    textStyle: { color: '#FFFFFF' }
+                    show: false
                 },
                 backgroundColor: '#221E37',
                 tooltip: {
@@ -240,7 +238,7 @@
                 },
                 legend: {
                     data: chartData.legend,
-                    textStyle: { color: '#FFFFFF' }
+                    textStyle: { color: '#919EAB' }
                 },
                 toolbox: {
                     feature: { 
@@ -255,11 +253,23 @@
                         type: 'category',
                         boundaryGap: false,
                         data: chartData.xAxisData,
-                        axisLine: { lineStyle: { color: '#FFFFFF' } },
+                        axisLine: { show: false },
                         axisLabel: { 
-                            color: '#FFFFFF',
-                            rotate: 45,
-                            fontSize: 10
+                            color: '#919EAB',
+                            rotate: 0,
+                            fontSize: 10,
+                            formatter: function(value, index) {
+                                if (index === 0 || index === Math.floor(chartData.xAxisData.length / 2) || index === chartData.xAxisData.length - 1) {
+                                    return value;
+                                }
+                                return '';
+                            }
+                        },
+                        axisTick: {
+                            show: false
+                        },
+                        splitLine: {
+                            show: false
                         }
                     }
                 ],
@@ -269,10 +279,14 @@
                         max: currentView === 'percentage' ? 100 : undefined,
                         axisLabel: { 
                             formatter: currentView === 'percentage' ? '{value}%' : '${value}', 
-                            color: '#FFFFFF' 
+                            color: '#919EAB' 
                         },
-                        axisLine: { lineStyle: { color: '#FFFFFF' } },
-                        splitLine: { lineStyle: { color: '#444' } }
+                        axisLine: { show: false },
+                        splitLine: { show: false },
+                        axisTick: {
+                            show: false
+                        },
+                        splitNumber: 2
                     }
                 ],
                 series: chartData.series
@@ -281,43 +295,12 @@
             myChart.setOption(option, true);
         }
 
-        function updateStats() {
-            if (!currentData) return;
-            
-            const statsContainer = document.getElementById('stats-container');
-            let totalUSD = 0;
-            let totalLoans = 0;
-            
-            currentData.collections.forEach(collection => {
-                totalUSD += collection.totalRepaymentUSD;
-                totalLoans += collection.totalLoans;
-            });
-            
-            const statsHTML = `
-                <div class="stats-grid">
-                    <div class="stat-item">
-                        <div class="stat-label">Total Loans</div>
-                        <div class="stat-value">${totalLoans.toLocaleString()}</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-label">Total Volume</div>
-                        <div class="stat-value">$${(totalUSD / 1000000).toFixed(1)}M</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-label">Active Collections</div>
-                        <div class="stat-value">${currentData.collections.filter(c => c.totalLoans > 0).length}</div>
-                    </div>
-                </div>
-            `;
-            
-            statsContainer.innerHTML = statsHTML;
-        }
+
 
         // Load data and initialize chart
         processor.loadData(currentTimeRange, currentDataset).then(data => {
             currentData = data;
             updateChart();
-            updateStats();
         });
 
         // Handle window resize
@@ -331,7 +314,6 @@
             document.getElementById('view-toggle-usd').classList.remove('active');
             currentView = 'percentage';
             updateChart();
-            updateStats();
         });
 
         document.getElementById('view-toggle-usd').addEventListener('click', function() {
@@ -339,7 +321,6 @@
             document.getElementById('view-toggle-usd').classList.add('active');
             currentView = 'usd';
             updateChart();
-            updateStats();
         });
 
         // Time range handler
@@ -351,7 +332,6 @@
             processor.loadData(currentTimeRange, currentDataset).then(data => {
                 currentData = data;
                 updateChart();
-                updateStats();
             });
         });
 
@@ -366,7 +346,6 @@
             processor.loadData(currentTimeRange, currentDataset).then(data => {
                 currentData = data;
                 updateChart();
-                updateStats();
             });
         });
 
@@ -380,7 +359,6 @@
             processor.loadData(currentTimeRange, currentDataset).then(data => {
                 currentData = data;
                 updateChart();
-                updateStats();
             });
         });
     </script>
